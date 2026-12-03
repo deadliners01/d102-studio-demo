@@ -45,7 +45,7 @@ export default function Sofa(props:Props){
     let renderer:T.WebGLRenderer;
     try{renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:!low});}
     catch{latest.current.onReady(false);return;}
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,low?1.15:1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,low?1.35:1.75));
     renderer.setClearColor(0,0);
     renderer.toneMapping=T.ACESFilmicToneMapping;
     renderer.toneMappingExposure=1.08;
@@ -86,7 +86,7 @@ export default function Sofa(props:Props){
     block(4.26,.15,1.8,.07,0,.23,.015,trim);
     block(4.38,1.38,.54,.24,0,1.04,-.73).rotation.x=-.055;
     const face=new T.Group();group.add(face);
-    const highlights:T.Mesh[]=[];
+    const eyes:T.Mesh[]=[]; const highlights:T.Mesh[]=[];
     for(const side of [-1,1]){
       const arm=block(.76,1.16,1.93,.36,side*1.94,.75,.03);
       arm.rotation.z=-side*.065;
@@ -94,7 +94,7 @@ export default function Sofa(props:Props){
       const back=block(1.72,1.27,.77,.36,side*.862,1.3,-.48);
       back.rotation.x=-.125;back.rotation.y=side*.035;
       for(const depth of [-.65,.65]) block(.34,.235,.31,.095,side*1.66,.127,depth,wood);
-      ball(.105,.157,.058,side*.46,1.51,-.015,dark,face);
+      eyes.push(ball(.105,.157,.058,side*.46,1.51,-.015,dark,face));
       highlights.push(ball(.031,.039,.017,side*.46-.026,1.552,.039,glint,face));
     }
     const smile=new T.QuadraticBezierCurve3(new T.Vector3(-.121,1.24,-.012),new T.Vector3(0,1.106,.02),new T.Vector3(.121,1.24,-.012));
@@ -176,10 +176,14 @@ export default function Sofa(props:Props){
       group.scale.set(1+.018*bounce,1-.095*bounce,1+.018*bounce);
       const blink=!reduced.matches&&now%5200>5040 ? Math.sin((now%5200-5040)/160*Math.PI) : 0;
       face.scale.y=1-.075*blink;
-      highlights.forEach((g,i)=>{
-        const x=(i===0?-.46:.46)-.026;
-        g.position.x=T.MathUtils.lerp(g.position.x,x+lookX*.035,.11);
-        g.position.y=T.MathUtils.lerp(g.position.y,1.552-lookY*.035,.11);
+      highlights.forEach((glint,i)=>{
+        const eye=eyes[i];
+        const horizontal=reduced.matches?0:lookX;
+        const vertical=reduced.matches?0:lookY;
+        eye.position.x=T.MathUtils.lerp(eye.position.x,(i===0?-.46:.46)+horizontal*.047,.13);
+        eye.position.y=T.MathUtils.lerp(eye.position.y,1.51-vertical*.032,.13);
+        glint.position.x=eye.position.x-.026+horizontal*.025;
+        glint.position.y=eye.position.y+.042-vertical*.025;
       });
       const value=((Math.round((angle-initial)*180/Math.PI)%360)+360)%360;
       if(value!==sentAngle){sentAngle=value;current.onAngle(value);}

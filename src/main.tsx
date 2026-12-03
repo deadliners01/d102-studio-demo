@@ -74,10 +74,28 @@ function Gallery({items,index,move,open}:{items:typeof projects;index:number;mov
   const item=items[index];
   const photo=useRef<HTMLDivElement>(null);
   const start=useRef<number|null>(null);
+  const [full,setFull]=useState(false);
+  useEffect(()=>{
+    const sync=()=>setFull(document.fullscreenElement===photo.current);
+    document.addEventListener('fullscreenchange',sync);
+    return ()=>document.removeEventListener('fullscreenchange',sync);
+  },[]);
+  async function toggleFullscreen(){
+    try{
+      if(document.fullscreenElement===photo.current)await document.exitFullscreen();
+      else await photo.current?.requestFullscreen();
+    }catch{setFull(false);}
+  }
   return <>
     <div ref={photo} className="gallery-photo" onPointerDown={e=>{if(e.pointerType==='touch')start.current=e.clientX;}} onPointerUp={e=>{if(start.current!==null&&Math.abs(e.clientX-start.current)>45)move(e.clientX<start.current?1:-1);start.current=null;}} onPointerCancel={()=>{start.current=null;}}>
       <img key={item.image} src={asset(item.image)} alt={item.title}/>
-      {items.length>1&&<div className="gallery-nav"><button className="icon-btn" aria-label="Предыдущий проект" onClick={()=>move(-1)}><Icon name="left"/></button><button className="icon-btn" aria-label="Следующий проект" onClick={()=>move(1)}><Icon name="right"/></button></div>}
+      <div className="gallery-nav">
+        {items.length>1&&<>
+          <button className="icon-btn" aria-label="Предыдущий проект" onClick={()=>move(-1)}><Icon name="left"/></button>
+          <button className="icon-btn" aria-label="Следующий проект" onClick={()=>move(1)}><Icon name="right"/></button>
+        </>}
+        {document.fullscreenEnabled&&<button className="icon-btn" aria-label={full?'Выйти из полноэкранного режима':'Открыть на весь экран'} onClick={toggleFullscreen}><Icon name={full?'close':'expand'}/></button>}
+      </div>
     </div>
     <div className="gallery-detail">
       <div><p className="meta">{item.kind} · {index+1} / {items.length}</p><p>{item.detail}</p></div>
