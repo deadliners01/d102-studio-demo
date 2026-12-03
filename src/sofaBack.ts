@@ -61,8 +61,10 @@ export function makeBackGeometry(low: boolean) {
 }
 
 export function paintBackFace(material: T.MeshPhysicalMaterial, gaze: T.Vector2, blink: {value: number}) {
-  material.customProgramCacheKey = () => 'd102-inset-face';
-  material.onBeforeCompile = shader => {
+  const applyUpholstery = material.onBeforeCompile;
+  material.customProgramCacheKey = () => 'd102-inset-upholstery-face';
+  material.onBeforeCompile = (shader, renderer) => {
+    applyUpholstery.call(material, shader, renderer);
     shader.uniforms.faceGaze = {value: gaze};
     shader.uniforms.faceBlink = blink;
     shader.vertexShader = shader.vertexShader
@@ -86,6 +88,7 @@ export function paintBackFace(material: T.MeshPhysicalMaterial, gaze: T.Vector2,
         float curveX = clamp(face.x, -${smileHalfWidth}, ${smileHalfWidth});
         float smile = length(face - vec2(curveX, ${smileBottom} + ${smileCurve} * curveX * curveX));
         float mouth = (1.0 - smoothstep(0.013, 0.023, smile)) * front;
+        clothVisibility = 1.0 - max(eyeInk, mouth);
         diffuseColor.rgb *= 1.0 - socket * 0.44;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.024, 0.014, 0.008), max(eyeInk, mouth * 0.94));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.69, 0.49, 0.31), highlight * 0.79);

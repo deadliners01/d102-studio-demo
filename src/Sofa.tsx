@@ -3,34 +3,10 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { swatches } from './content';
 import { makeBackGeometry, paintBackFace } from './sofaBack';
+import { makeUpholstery } from './sofaUpholstery';
 
 type Props = { material: number; reset: number; onReady: (available: boolean) => void; onAngle: (angle: number) => void };
 const initial = -.32;
-
-function createTexture(index:number, colorMap=false) {
-  const size=128;
-  const bytes=new Uint8Array(size*size*4);
-  let seed=843;
-  function noise(){seed=(Math.imul(seed,1664525)+1013904223)|0; return (seed>>>0)/4294967296;}
-  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
-    const weave=18*Math.cos(Math.PI*x/2)*Math.cos(Math.PI*y/2);
-    const loop=33*Math.sin(x*1.57+2*Math.cos(y*1.57))*Math.cos(y*1.57);
-    const nap=9*Math.sin(x*.785+y*1.57);
-    const pattern=index===2 ? loop : index===1 ? nap : index===3 ? 5*Math.sin(x*.39+Math.cos(y*.39)) : weave;
-    const grain=pattern+(noise()-.5)*(index===3 ? 36 : 52);
-    const value=Math.round(colorMap ? 221+grain*.57 : 150+grain);
-    const i=(y*size+x)*4;
-    bytes[i]=value;bytes[i+1]=value;bytes[i+2]=value;bytes[i+3]=255;
-  }
-  const texture=new T.DataTexture(bytes,size,size);
-  texture.wrapS=texture.wrapT=T.RepeatWrapping;
-  texture.repeat.set(index===2?2:3,index===2?2:3);
-  texture.magFilter=T.LinearFilter;
-  texture.minFilter=T.LinearMipmapLinearFilter;
-  texture.generateMipmaps=true;
-  texture.needsUpdate=true;
-  return texture;
-}
 
 export default function Sofa(props:Props){
   const mount=useRef<HTMLDivElement>(null);
@@ -68,9 +44,9 @@ export default function Sofa(props:Props){
     rim.position.set(3,3,-4);scene.add(rim);
     const fill=new T.DirectionalLight('#ded9d1',.62);fill.position.set(5,2,4);scene.add(fill);
     const group=new T.Group();scene.add(group);
-    const textures=swatches.map((_,i)=>createTexture(i));
-    const colorMaps=swatches.map((_,i)=>createTexture(i,true));
-    const cloth=new T.MeshPhysicalMaterial({color:'#b5926d',roughness:.92,map:colorMaps[0],bumpMap:textures[0],bumpScale:.043,sheen:0.65,sheenColor:new T.Color('#d7ba97'),sheenRoughness:.85});
+    const upholstery=makeUpholstery(Math.min(low?2:4,renderer.capabilities.getMaxAnisotropy()));
+    const cloth=new T.MeshPhysicalMaterial({color:'#b5926d',roughness:.92,sheen:0.6,sheenRoughness:.85});
+    upholstery.bind(cloth);
     const trim=new T.MeshStandardMaterial({color:'#977658',roughness:.95});
     const wood=new T.MeshStandardMaterial({color:'#37251b',roughness:.64});
     function block(w:number,h:number,d:number,r:number,x:number,y:number,z:number,mat:T.Material=cloth, parent=group){
@@ -83,6 +59,7 @@ export default function Sofa(props:Props){
     const gaze=new T.Vector2();
     const blink={value:0};
     const backCloth=cloth.clone();
+    upholstery.bind(backCloth);
     paintBackFace(backCloth,gaze,blink);
     const back=new T.Mesh(makeBackGeometry(low),backCloth);
     back.position.set(0,1.3,-.48);
@@ -161,8 +138,10 @@ export default function Sofa(props:Props){
       if(material!==current.material){
         material=current.material;
         const s=swatches[material];
-        cloth.color.set(s.surface);cloth.roughness=s.roughness;cloth.map=colorMaps[material];cloth.bumpMap=textures[material];cloth.bumpScale=s.bump;
-        cloth.sheen=material===3?.08:.59;cloth.needsUpdate=true;
+        cloth.color.set(s.surface);
+        cloth.roughness=s.roughness;
+        upholstery.select(material,cloth);
+        cloth.needsUpdate=true;
         backCloth.copy(cloth);
         backCloth.needsUpdate=true;
         trim.color.set(s.surface).multiplyScalar(.69);
@@ -189,7 +168,7 @@ export default function Sofa(props:Props){
       host.removeEventListener('keydown',onKey);window.removeEventListener('pointermove',onLook);
       canvas.removeEventListener('webglcontextlost',onLost);canvas.remove();
       scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose();}});
-      [...textures,...colorMaps].forEach(t=>t.dispose());shadowTexture.dispose();renderer.dispose();
+      upholstery.dispose();shadowTexture.dispose();renderer.dispose();
     };
   },[]);
   return <div ref={mount} className="sofa-canvas" tabIndex={0} role="group" aria-label="Трёхмерный диван. Перетаскивайте или используйте клавиши со стрелками." />;

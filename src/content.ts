@@ -32,9 +32,9 @@ export const stages = [
   ['Доставка и монтаж','Согласуются условия доставки, доступ в помещение и монтаж на месте.'],
 ];
 export const swatches = [
-  {name:'Песочная ткань', color:'#b19472', surface:'#b5926d', roughness:.92, bump:.043},
-  {name:'Графитовый велюр', color:'#494541', surface:'#3d3a38', roughness:.86, bump:.017},
-  {name:'Молочное букле', color:'#e8dfd2', surface:'#e3d2b7', roughness:1, bump:.072},
-  {name:'Коричневая кожа', color:'#7f4e37', surface:'#79482e', roughness:.36, bump:.021},
-  {name:'Серый текстиль', color:'#888481', surface:'#85817c', roughness:.93, bump:.039},
+  {name:'Песочная ткань', color:'#b19472', surface:'#b5926d', roughness:.92},
+  {name:'Графитовый велюр', color:'#494541', surface:'#3d3a38', roughness:.86},
+  {name:'Молочное букле', color:'#e8dfd2', surface:'#e3d2b7', roughness:1},
+  {name:'Коричневая кожа', color:'#7f4e37', surface:'#79482e', roughness:.48},
+  {name:'Серый текстиль', color:'#888481', surface:'#85817c', roughness:.93},
 ];
